@@ -1,0 +1,1221 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="format-detection" content="telephone=no">
+<title>口琴练习器</title>
+<style>
+  :root{
+    --bg:#0e1b27;
+    --bg-2:#14283a;
+    --panel:#1a3348;
+    --panel-2:#21405a;
+    --line:#2c4d68;
+    --text:#eef5fb;
+    --muted:#9db8cc;
+    --cream:#f6efe1;
+    --gold:#f4c869;
+    --brass-1:#f0c578;
+    --brass-2:#cf8c37;
+    --brass-3:#8a5419;
+    --blow:#ff7a59;
+    --blow-deep:#d84e2c;
+    --draw:#4cc3f5;
+    --draw-deep:#1f86c0;
+    --ok:#46d18b;
+    --shadow:0 10px 30px rgba(0,0,0,.35);
+    --radius:16px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;background-color:#0e1b27;}
+  body{
+    background-color:var(--bg);
+    background-image:radial-gradient(1200px 600px at 50% -10%,#1b3a54 0%,var(--bg) 60%);
+    background-repeat:no-repeat;
+    color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Helvetica Neue",sans-serif;
+    min-height:100vh;
+    -webkit-user-select:none;user-select:none;
+    overscroll-behavior:contain;
+  }
+  button{font-family:inherit;}
+  #app{
+    max-width:520px;margin:0 auto;
+    padding:14px 14px calc(22px + env(safe-area-inset-bottom));
+    display:flex;flex-direction:column;gap:14px;
+  }
+
+  /* 顶部标题 */
+  header{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:6px 2px 2px;
+  }
+  header h1{
+    margin:0;font-size:22px;letter-spacing:2px;font-weight:800;
+    display:flex;align-items:center;gap:10px;
+  }
+  header h1::before{
+    content:"";width:10px;height:26px;border-radius:5px;
+    background:linear-gradient(180deg,var(--brass-1),var(--brass-2));
+    box-shadow:0 2px 8px rgba(207,140,55,.5);
+  }
+  .icon-btn{
+    width:40px;height:40px;border-radius:50%;
+    border:1px solid var(--line);background:var(--panel);
+    color:var(--gold);font-size:18px;font-weight:700;cursor:pointer;
+  }
+  .icon-btn:active{transform:scale(.94);}
+
+  /* 当前动作指示 */
+  .action-banner{
+    border-radius:var(--radius);
+    background:linear-gradient(135deg,var(--panel),var(--panel-2));
+    border:1px solid var(--line);
+    padding:14px 16px;min-height:78px;
+    display:flex;align-items:center;gap:14px;
+    box-shadow:var(--shadow);
+  }
+  .action-dot{
+    width:46px;height:46px;border-radius:50%;flex:none;
+    display:flex;align-items:center;justify-content:center;
+    font-size:20px;font-weight:800;color:#0e1b27;
+    background:var(--muted);
+    transition:background .15s ease,box-shadow .15s ease;
+  }
+  .action-dot.blow{background:linear-gradient(160deg,#ffb19c,var(--blow));box-shadow:0 0 0 6px rgba(255,122,89,.16),0 0 22px rgba(255,122,89,.55);}
+  .action-dot.draw{background:linear-gradient(160deg,#a5e1ff,var(--draw));box-shadow:0 0 0 6px rgba(76,195,245,.16),0 0 22px rgba(76,195,245,.55);}
+  .action-text{display:flex;flex-direction:column;gap:4px;min-width:0;}
+  .action-main{font-size:19px;font-weight:800;letter-spacing:1px;}
+  .action-sub{font-size:13px;color:var(--muted);}
+  .action-tag{
+    display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;
+    font-size:12px;font-weight:700;background:rgba(244,200,105,.16);color:var(--gold);
+    border:1px solid rgba(244,200,105,.4);vertical-align:2px;
+  }
+  .pulse{animation:pulse .5s ease;}
+  @keyframes pulse{0%{transform:scale(.86);}60%{transform:scale(1.08);}100%{transform:scale(1);}}
+
+  /* 口琴主体 */
+  .harmonica-wrap{
+    border-radius:20px;padding:16px 12px 14px;
+    background:
+      linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,0) 18%,rgba(0,0,0,.18) 100%),
+      linear-gradient(160deg,var(--brass-1) 0%,var(--brass-2) 46%,var(--brass-3) 100%);
+    box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.5);
+    position:relative;
+  }
+  .harmonica-wrap::before,.harmonica-wrap::after{
+    content:"";position:absolute;width:9px;height:9px;border-radius:50%;
+    background:radial-gradient(circle at 35% 30%,#ffe9c2,#7c4a17 70%);
+    top:6px;
+  }
+  .harmonica-wrap::before{left:8px;}
+  .harmonica-wrap::after{right:8px;}
+  .plate-label{
+    text-align:center;font-size:11px;letter-spacing:4px;color:#5d3a12;
+    font-weight:700;margin-bottom:8px;opacity:.85;
+  }
+  .harmonica{
+    display:flex;gap:4px;
+    background:linear-gradient(180deg,#6e4415,#4a2c0c);
+    padding:8px 6px;border-radius:12px;
+    box-shadow:inset 0 3px 10px rgba(0,0,0,.55);
+  }
+  .hole{
+    flex:1 1 0;min-width:0;display:flex;flex-direction:column;
+    background:linear-gradient(180deg,#e9b96e,#c98a36 55%,#a96f24);
+    border-radius:9px;overflow:hidden;position:relative;
+    box-shadow:inset 0 0 0 1px rgba(90,55,15,.45);
+  }
+  .zone{
+    border:0;background:transparent;cursor:pointer;
+    padding:6px 0 5px;display:flex;flex-direction:column;align-items:center;gap:2px;
+    color:#4a2c0c;font-weight:800;position:relative;
+    transition:background .12s ease,color .12s ease;
+  }
+  .zone .z-label{font-size:11px;opacity:.8;letter-spacing:1px;}
+  .zone .z-j{
+    font-size:clamp(15px,4.6vw,21px);line-height:1;display:flex;flex-direction:column;align-items:center;
+  }
+  .dot-row{display:flex;gap:2px;height:4px;align-items:center;}
+  .dot-row .d{width:4px;height:4px;border-radius:50%;background:currentColor;}
+  .dot-row.bottom{flex-direction:column;}
+  .sharp{font-size:.72em;margin-right:1px;}
+  .hole-num{
+    align-self:center;margin:3px 0;
+    width:clamp(20px,6.4vw,30px);height:clamp(20px,6.4vw,30px);border-radius:50%;
+    background:radial-gradient(circle at 40% 35%,#2a1a08,#0c0601 75%);
+    color:var(--gold);font-size:11px;font-weight:800;
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:inset 0 1px 3px rgba(0,0,0,.9),0 1px 0 rgba(255,255,255,.35);
+  }
+  .zone.blow{border-radius:9px 9px 0 0;}
+  .zone.draw{border-radius:0 0 9px 9px;}
+  .zone:active{background:rgba(255,255,255,.28);}
+  .zone.active-blow{
+    background:linear-gradient(180deg,var(--blow),var(--blow-deep));
+    color:#fff;box-shadow:inset 0 0 0 2px rgba(255,255,255,.65),0 0 18px rgba(255,122,89,.8);
+  }
+  .zone.active-draw{
+    background:linear-gradient(180deg,var(--draw),var(--draw-deep));
+    color:#fff;box-shadow:inset 0 0 0 2px rgba(255,255,255,.65),0 0 18px rgba(76,195,245,.8);
+  }
+  .zone.bend-active::after{
+    content:"压";position:absolute;top:2px;right:2px;
+    font-size:10px;font-weight:800;color:#3a2205;
+    background:var(--gold);border-radius:5px;padding:1px 4px;
+  }
+  .zone.bend-active .bend-mark{display:none;}
+  .bend-mark{
+    position:absolute;top:2px;right:2px;font-size:9px;font-weight:800;
+    color:#3a2205;background:rgba(244,200,105,.85);border-radius:4px;padding:0 3px;
+  }
+  .legend{
+    display:flex;justify-content:center;gap:18px;margin-top:10px;
+    font-size:12px;color:#5d3a12;font-weight:700;
+  }
+  .legend span{display:inline-flex;align-items:center;gap:6px;}
+  .legend i{width:11px;height:11px;border-radius:3px;display:inline-block;}
+  .legend .lg-blow{background:var(--blow-deep);}
+  .legend .lg-draw{background:var(--draw-deep);}
+
+  /* 曲目与简谱 */
+  .panel{
+    background:linear-gradient(135deg,var(--panel),var(--bg-2));
+    border:1px solid var(--line);border-radius:var(--radius);
+    padding:14px;box-shadow:var(--shadow);
+  }
+  .panel-title{
+    font-size:14px;font-weight:800;color:var(--gold);letter-spacing:1px;
+    margin:0 0 10px;display:flex;align-items:center;gap:8px;
+  }
+  .panel-title::before{content:"";width:4px;height:14px;border-radius:2px;background:var(--gold);}
+  .song-tabs{display:flex;flex-wrap:wrap;gap:8px;}
+  .song-tab{
+    border:1px solid var(--line);background:var(--panel-2);color:var(--text);
+    padding:8px 14px;border-radius:999px;font-size:13px;font-weight:700;cursor:pointer;
+    min-height:36px;
+  }
+  .song-tab.active{
+    background:linear-gradient(160deg,var(--brass-1),var(--brass-2));
+    color:#3a2205;border-color:transparent;
+    box-shadow:0 4px 14px rgba(207,140,55,.4);
+  }
+  .jianpu-strip{
+    margin-top:12px;display:flex;align-items:stretch;gap:7px;
+    overflow-x:auto;overflow-y:hidden;padding:6px 2px 10px;
+    scroll-behavior:smooth;-webkit-overflow-scrolling:touch;
+  }
+  .jianpu-strip::-webkit-scrollbar{height:4px;}
+  .jianpu-strip::-webkit-scrollbar-thumb{background:var(--line);border-radius:2px;}
+  .jp-chip{
+    flex:none;width:58px;border-radius:12px;padding:8px 4px 7px;
+    background:var(--cream);color:#263747;
+    display:flex;flex-direction:column;align-items:center;gap:4px;
+    border:2px solid transparent;
+    transition:transform .12s ease,border-color .12s ease,box-shadow .12s ease;
+  }
+  .jp-chip .jp-j{
+    font-size:24px;font-weight:800;line-height:1.15;
+    display:flex;flex-direction:column;align-items:center;
+  }
+  .jp-chip .jp-hole{font-size:11px;font-weight:800;color:#5b7186;}
+  .jp-chip .jp-act{
+    font-size:11px;font-weight:800;border-radius:999px;padding:1px 8px;color:#fff;
+  }
+  .jp-chip .jp-act.blow{background:var(--blow-deep);}
+  .jp-chip .jp-act.draw{background:var(--draw-deep);}
+  .jp-chip .jp-bend{
+    font-size:10px;font-weight:800;color:#fff;background:#b8830f;
+    border-radius:999px;padding:1px 7px;
+  }
+  .jp-chip.eighth .jp-j::after{
+    content:"";width:26px;height:3px;border-radius:2px;background:#263747;margin-top:2px;
+  }
+  .jp-chip.dash-item .jp-dashes{font-size:18px;font-weight:800;line-height:1;}
+  .jp-chip.active{
+    border-color:var(--gold);transform:translateY(-4px) scale(1.06);
+    box-shadow:0 10px 22px rgba(244,200,105,.35);
+  }
+  .jp-chip.done{opacity:.55;}
+  .bar-line{flex:none;width:2px;align-self:stretch;background:var(--line);border-radius:2px;margin:2px 1px;}
+
+  /* 节拍器 */
+  .metro-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+  .beat-dots{display:flex;gap:8px;}
+  .beat-dot{
+    width:16px;height:16px;border-radius:50%;
+    background:var(--panel-2);border:1px solid var(--line);
+    transition:all .1s ease;
+  }
+  .beat-dot.hit{background:var(--draw);box-shadow:0 0 12px rgba(76,195,245,.8);transform:scale(1.15);}
+  .beat-dot.accent.hit{background:var(--blow);box-shadow:0 0 12px rgba(255,122,89,.85);}
+  .beat-dot.accent{border-color:rgba(255,122,89,.5);}
+  .sig-group{display:flex;gap:6px;margin-left:auto;}
+  .sig-btn{
+    min-width:48px;min-height:36px;border-radius:10px;
+    border:1px solid var(--line);background:var(--panel-2);color:var(--muted);
+    font-size:13px;font-weight:800;cursor:pointer;
+  }
+  .sig-btn.active{color:#3a2205;background:linear-gradient(160deg,var(--brass-1),var(--brass-2));border-color:transparent;}
+  .bpm-row{display:flex;align-items:center;gap:10px;margin-top:14px;}
+  .round-btn{
+    width:42px;height:42px;border-radius:50%;flex:none;
+    border:1px solid var(--line);background:var(--panel-2);color:var(--text);
+    font-size:20px;font-weight:800;cursor:pointer;
+  }
+  .round-btn:active{transform:scale(.92);}
+  input[type=range]{
+    flex:1;min-width:0;height:6px;border-radius:3px;
+    -webkit-appearance:none;appearance:none;
+    background:linear-gradient(90deg,var(--brass-2) var(--fill,50%),var(--panel-2) var(--fill,50%));
+    outline:none;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;appearance:none;
+    width:22px;height:22px;border-radius:50%;
+    background:radial-gradient(circle at 35% 30%,#ffe9c2,var(--brass-2));
+    border:2px solid #fff3d6;box-shadow:0 2px 8px rgba(0,0,0,.4);cursor:pointer;
+  }
+  input[type=range]::-moz-range-thumb{
+    width:20px;height:20px;border-radius:50%;
+    background:var(--brass-2);border:2px solid #fff3d6;cursor:pointer;
+  }
+  .bpm-read{
+    flex:none;min-width:78px;text-align:center;
+    font-size:14px;font-weight:800;color:var(--gold);
+    background:var(--panel-2);border:1px solid var(--line);
+    border-radius:10px;padding:8px 6px;
+  }
+  .metro-switch{
+    margin-top:12px;display:flex;align-items:center;justify-content:space-between;
+    font-size:13px;color:var(--muted);font-weight:700;
+  }
+  .switch{
+    width:52px;height:30px;border-radius:999px;border:1px solid var(--line);
+    background:var(--panel-2);position:relative;cursor:pointer;transition:background .15s ease;
+    padding:0;
+  }
+  .switch .knob{
+    position:absolute;top:2px;left:2px;width:24px;height:24px;border-radius:50%;
+    background:var(--muted);transition:left .15s ease,background .15s ease;
+  }
+  .switch.on{background:linear-gradient(160deg,var(--brass-1),var(--brass-2));}
+  .switch.on .knob{left:24px;background:#fff7e3;}
+
+  /* 练习控制 */
+  .controls{display:flex;gap:10px;}
+  .ctrl-btn{
+    flex:1;min-height:52px;border-radius:14px;border:0;cursor:pointer;
+    font-size:16px;font-weight:800;letter-spacing:2px;
+  }
+  .ctrl-btn.primary{
+    background:linear-gradient(160deg,var(--brass-1),var(--brass-2));
+    color:#3a2205;box-shadow:0 8px 20px rgba(207,140,55,.38);
+  }
+  .ctrl-btn.primary.playing{
+    background:linear-gradient(160deg,#ffb19c,var(--blow-deep));color:#fff;
+    box-shadow:0 8px 20px rgba(216,78,44,.38);
+  }
+  .ctrl-btn.ghost{
+    background:var(--panel);color:var(--text);border:1px solid var(--line);
+  }
+  .ctrl-btn:active{transform:translateY(1px);}
+  .tip-line{text-align:center;font-size:12px;color:var(--muted);margin-top:-4px;}
+
+  /* 自绘弹层 */
+  .screen{
+    position:fixed;inset:0;z-index:50;
+    background:rgba(6,14,22,.72);backdrop-filter:blur(4px);
+    display:flex;align-items:center;justify-content:center;padding:26px;
+    opacity:0;visibility:hidden;pointer-events:none;
+    transition:opacity .18s ease,visibility .18s ease;
+  }
+  .screen.active{opacity:1;visibility:visible;pointer-events:auto;}
+  .modal-card{
+    width:100%;max-width:420px;max-height:82vh;
+    display:flex;flex-direction:column;overflow:hidden;
+    background:linear-gradient(160deg,var(--panel),var(--bg-2));
+    border:1px solid var(--line);border-radius:20px;
+    padding:22px 20px;box-shadow:var(--shadow);
+  }
+  .modal-card .modal-message{overflow-y:auto;flex:1;}
+  .modal-title{margin:0 0 12px;font-size:19px;font-weight:800;color:var(--gold);letter-spacing:1px;}
+  .modal-message{margin:0 0 14px;font-size:14px;line-height:1.85;color:var(--text);}
+  .modal-message h3{font-size:15px;margin:14px 0 6px;color:var(--gold);}
+  .modal-message .kv{display:flex;gap:8px;margin-bottom:6px;align-items:flex-start;}
+  .modal-message .kv b{color:var(--brass-1);flex:none;}
+  .modal-actions{display:flex;gap:10px;margin-top:16px;}
+  .modal-actions button{
+    flex:1;min-height:46px;border-radius:12px;border:0;cursor:pointer;
+    font-size:15px;font-weight:800;letter-spacing:1px;
+  }
+  .m-primary{background:linear-gradient(160deg,var(--brass-1),var(--brass-2));color:#3a2205;}
+  .m-ghost{background:var(--panel-2);color:var(--text);border:1px solid var(--line);}
+
+  /* 轻提示 */
+  .toast{
+    position:fixed;left:50%;bottom:calc(70px + env(safe-area-inset-bottom));
+    transform:translate(-50%,16px);
+    background:rgba(10,22,34,.92);border:1px solid var(--line);
+    color:var(--text);font-size:13px;font-weight:700;
+    padding:10px 18px;border-radius:999px;z-index:60;
+    opacity:0;visibility:hidden;transition:all .2s ease;
+    max-width:86vw;text-align:center;
+  }
+  .toast.show{opacity:1;visibility:visible;transform:translate(-50%,0);}
+
+  @media (max-width:380px){
+    .jp-chip{width:52px;}
+    .zone{padding:5px 0 4px;}
+    header h1{font-size:20px;}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>口琴练习器</h1>
+    <button type="button" class="icon-btn" id="btn-help" aria-label="使用说明">?</button>
+  </header>
+
+  <section class="action-banner" aria-live="polite">
+    <div class="action-dot" id="action-dot">·</div>
+    <div class="action-text">
+      <div class="action-main" id="action-main">选择曲目开始练习</div>
+      <div class="action-sub" id="action-sub">也可以直接点按琴格上方吹气位或下方吸气位</div>
+    </div>
+  </section>
+
+  <section class="harmonica-wrap" aria-label="十孔口琴模拟图">
+    <div class="plate-label">十孔口琴 · C 调</div>
+    <div class="harmonica" id="harmonica"></div>
+    <div class="legend">
+      <span><i class="lg-blow"></i>吹气（上排）</span>
+      <span><i class="lg-draw"></i>吸气（下排）</span>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2 class="panel-title">练习曲目与简谱</h2>
+    <div class="song-tabs" id="song-tabs"></div>
+    <div class="jianpu-strip" id="jianpu-strip" aria-label="简谱序列"></div>
+  </section>
+
+  <section class="panel">
+    <h2 class="panel-title">节拍器</h2>
+    <div class="metro-row">
+      <div class="beat-dots" id="beat-dots"></div>
+      <div class="sig-group" id="sig-group">
+        <button type="button" class="sig-btn" data-sig="2">2/4</button>
+        <button type="button" class="sig-btn" data-sig="3">3/4</button>
+        <button type="button" class="sig-btn" data-sig="4">4/4</button>
+      </div>
+    </div>
+    <div class="bpm-row">
+      <button type="button" class="round-btn" id="bpm-down" aria-label="减慢">−</button>
+      <input type="range" id="bpm-slider" min="40" max="200" step="1" value="90" aria-label="速度调节">
+      <button type="button" class="round-btn" id="bpm-up" aria-label="加快">＋</button>
+      <div class="bpm-read" id="bpm-read">90 拍/分</div>
+    </div>
+    <div class="metro-switch">
+      <span>节拍声音</span>
+      <button type="button" class="switch on" id="metro-switch" aria-label="节拍声音开关" aria-pressed="true">
+        <span class="knob"></span>
+      </button>
+    </div>
+  </section>
+
+  <section class="controls">
+    <button type="button" class="ctrl-btn primary" id="btn-start">开始练习</button>
+    <button type="button" class="ctrl-btn ghost" id="btn-reset">重置</button>
+  </section>
+  <div class="tip-line">电脑端可用快捷键：数字选孔 · Z 吹气 · X 吸气 · 空格开始暂停 · R 重置</div>
+</div>
+
+<div class="screen" id="screen-help" aria-hidden="true">
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="help-title">
+    <h2 class="modal-title" id="help-title">使用说明</h2>
+    <div class="modal-message">
+      <h3>口琴位置怎么看</h3>
+      <div class="kv"><b>吹气</b><span>琴格上排，练习时暖色块高亮，对应嘴部吹气。</span></div>
+      <div class="kv"><b>吸气</b><span>琴格下排，练习时冷色块高亮，对应嘴部吸气。</span></div>
+      <div class="kv"><b>压音</b><span>带“压”标记的音需要吸气压音技巧，初学可以先跳过该音。</span></div>
+      <h3>简谱怎么读</h3>
+      <div class="kv"><b>数字</b><span>1 到 7 对应七个唱名，数字上方圆点表示高八度。</span></div>
+      <div class="kv"><b>时值</b><span>数字后的横杠表示延长，数字下方粗线表示半拍快音。</span></div>
+      <h3>节拍器怎么用</h3>
+      <div class="kv"><b>速度</b><span>拖动滑杆或点加减，范围 40 到 200 拍/分。</span></div>
+      <div class="kv"><b>拍号</b><span>每小节第一拍为高音色重音，红点为重拍、蓝点为弱拍。</span></div>
+      <h3>练习方式</h3>
+      <div class="kv"><b>跟练</b><span>点开始练习后，简谱与琴格会按节拍同步高亮，跟着高亮位置吹吸即可。</span></div>
+      <div class="kv"><b>说明</b><span>本工具专注位置与节奏练习，不播放旋律声音，仅保留节拍器声音。</span></div>
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="m-primary" data-action="close-help">我知道了</button>
+    </div>
+  </div>
+</div>
+
+<div class="screen" id="screen-done" aria-hidden="true">
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="done-title">
+    <h2 class="modal-title" id="done-title">本次练习完成</h2>
+    <p class="modal-message">已经走到曲目结尾，休息一下，再来一遍巩固位置记忆吧。</p>
+    <div class="modal-actions">
+      <button type="button" class="m-ghost" data-action="done-back">返回选曲</button>
+      <button type="button" class="m-primary" data-action="done-retry">再来一次</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+  'use strict';
+
+  /* ========== 基础数据：十孔 C 调口琴音阶 ========== */
+  // j 为简谱唱名，dot 为上方圆点数（高八度），sharp 为升号
+  var HOLES = [
+    {n:1,  blow:{m:60,j:'1',dot:0},        draw:{m:62,j:'2',dot:0}},
+    {n:2,  blow:{m:62,j:'2',dot:0},        draw:{m:67,j:'5',dot:0}},
+    {n:3,  blow:{m:64,j:'3',dot:0},        draw:{m:69,j:'6',dot:0}},
+    {n:4,  blow:{m:67,j:'5',dot:0},        draw:{m:71,j:'7',dot:0}},
+    {n:5,  blow:{m:72,j:'1',dot:1},        draw:{m:74,j:'2',dot:1}},
+    {n:6,  blow:{m:76,j:'3',dot:1},        draw:{m:78,j:'4',dot:1,sharp:true}},
+    {n:7,  blow:{m:79,j:'5',dot:1},        draw:{m:81,j:'6',dot:1}},
+    {n:8,  blow:{m:84,j:'1',dot:2},        draw:{m:83,j:'7',dot:1}},
+    {n:9,  blow:{m:88,j:'3',dot:2},        draw:{m:86,j:'2',dot:2}},
+    {n:10, blow:{m:91,j:'5',dot:2},        draw:{m:90,j:'4',dot:2,sharp:true}}
+  ];
+
+  // 音高到琴孔位置的映射（优先低音区顺手孔位）
+  var NOTE_MAP = {};
+  (function buildMap(){
+    var preferred = {
+      60:{hole:1,act:'blow'},
+      62:{hole:1,act:'draw'},
+      64:{hole:3,act:'blow'},
+      65:{hole:2,act:'draw',bend:true},
+      67:{hole:2,act:'draw'},
+      69:{hole:3,act:'draw'},
+      71:{hole:4,act:'draw'},
+      72:{hole:5,act:'blow'},
+      74:{hole:5,act:'draw'},
+      76:{hole:6,act:'blow'},
+      78:{hole:6,act:'draw'},
+      79:{hole:7,act:'blow'},
+      81:{hole:7,act:'draw'},
+      83:{hole:8,act:'draw'},
+      84:{hole:8,act:'blow'},
+      86:{hole:9,act:'draw'},
+      88:{hole:9,act:'blow'},
+      90:{hole:10,act:'draw'},
+      91:{hole:10,act:'blow'}
+    };
+    var keys = Object.keys(preferred);
+    for (var i=0;i<keys.length;i++){
+      NOTE_MAP[keys[i]] = preferred[keys[i]];
+    }
+  })();
+
+  function n(midi,dur){return {m:midi,d:dur};}
+
+  /* ========== 内置练习曲目（d 为拍数，0.5 为半拍） ========== */
+  var SONGS = [
+    {
+      name:'玛丽有只小羊羔',bpm:92,
+      notes:[
+        n(64,1),n(62,1),n(60,1),n(62,1),
+        n(64,1),n(64,1),n(64,2),
+        n(62,1),n(62,1),n(62,2),
+        n(64,1),n(67,1),n(67,2),
+        n(64,1),n(62,1),n(60,1),n(62,1),
+        n(64,1),n(64,1),n(64,1),n(64,1),
+        n(62,1),n(62,1),n(64,1),n(62,1),
+        n(60,4)
+      ]
+    },
+    {
+      name:'哦，苏珊娜',bpm:100,
+      notes:[
+        n(60,1),n(62,1),n(64,1),n(67,1),
+        n(67,1),n(69,1),n(67,1),n(64,1),
+        n(60,1),n(62,1),n(64,1),n(64,1),
+        n(62,1),n(62,1),n(60,2),
+        n(60,1),n(62,1),n(64,1),n(67,1),
+        n(67,1),n(69,1),n(67,1),n(64,1),
+        n(60,.5),n(62,.5),n(64,.5),n(62,.5),n(62,1),n(60,1),
+        n(60,4)
+      ]
+    },
+    {
+      name:'老麦克唐纳',bpm:96,
+      notes:[
+        n(67,1),n(67,1),n(67,1),n(62,1),
+        n(64,1),n(64,1),n(62,2),
+        n(71,1),n(71,1),n(69,1),n(69,1),
+        n(67,4)
+      ]
+    },
+    {
+      name:'小星星（含压音）',bpm:88,
+      notes:[
+        n(60,1),n(60,1),n(67,1),n(67,1),
+        n(69,1),n(69,1),n(67,2),
+        n(65,1),n(65,1),n(64,1),n(64,1),
+        n(62,1),n(62,1),n(60,2),
+        n(60,1),n(60,1),n(67,1),n(67,1),
+        n(69,1),n(69,1),n(67,2),
+        n(65,1),n(65,1),n(64,1),n(64,1),
+        n(62,1),n(62,1),n(60,2)
+      ]
+    }
+  ];
+
+  /* ========== 简谱工具 ========== */
+  var JIANPU = {60:'1',62:'2',64:'3',65:'4',67:'5',69:'6',71:'7',
+    72:'1',74:'2',76:'3',78:'4',79:'5',81:'6',83:'7',
+    84:'1',86:'2',88:'3',90:'4',91:'5'};
+
+  function jianpuInfo(midi){
+    var base = midi % 12;
+    var sharp = (base === 6); // 升发
+    var octave = Math.floor((midi - 60) / 12);
+    return {j:JIANPU[midi] || '?', dot:octave > 0 ? octave : 0, sharp:sharp};
+  }
+
+  /* ========== 全局状态 ========== */
+  var STORE_KEY = 'hp_practice_settings_v1';
+  var settings = {songIndex:0,bpm:90,sig:4,metroOn:true};
+  try{
+    var saved = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
+    if (saved){
+      if (typeof saved.songIndex === 'number' && saved.songIndex >= 0 && saved.songIndex < SONGS.length) settings.songIndex = saved.songIndex;
+      if (saved.bpm >= 40 && saved.bpm <= 200) settings.bpm = saved.bpm;
+      if (saved.sig === 2 || saved.sig === 3 || saved.sig === 4) settings.sig = saved.sig;
+      if (typeof saved.metroOn === 'boolean') settings.metroOn = saved.metroOn;
+    }
+  }catch(e){ /* 存档不可用时使用默认值 */ }
+
+  function saveSettings(){
+    try{ localStorage.setItem(STORE_KEY, JSON.stringify(settings)); }catch(e){ /* 忽略写入失败 */ }
+  }
+
+  var state = {
+    playing:false,
+    step:0,           // 已渲染到的半拍序号
+    selectedHole:1,   // 手动模式选孔
+    chips:[],
+    holeZones:{},
+    stepOfNote:[],    // 每个音开始时对应的半拍序号
+    totalSteps:0
+  };
+
+  /* ========== DOM 引用 ========== */
+  var $ = function(id){return document.getElementById(id);};
+  var harmonicaEl = $('harmonica');
+  var stripEl = $('jianpu-strip');
+  var tabsEl = $('song-tabs');
+  var beatDotsEl = $('beat-dots');
+  var actionDot = $('action-dot');
+  var actionMain = $('action-main');
+  var actionSub = $('action-sub');
+  var bpmSlider = $('bpm-slider');
+  var bpmRead = $('bpm-read');
+  var btnStart = $('btn-start');
+  var metroSwitch = $('metro-switch');
+  var toastEl = $('toast');
+
+  /* ========== 轻提示与弹层 ========== */
+  var toastTimer = null;
+  function showToast(text){
+    toastEl.textContent = text;
+    toastEl.classList.add('show');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ toastEl.classList.remove('show'); }, 1800);
+  }
+  function hideAllScreens(){
+    var screens = document.querySelectorAll('.screen');
+    for (var i=0;i<screens.length;i++){
+      screens[i].classList.remove('active');
+      screens[i].setAttribute('aria-hidden','true');
+    }
+  }
+  function showScreen(id){
+    hideAllScreens();
+    var target = $(id);
+    if (!target) return;
+    target.classList.add('active');
+    target.setAttribute('aria-hidden','false');
+  }
+
+  /* ========== 渲染：口琴 ========== */
+  function buildHarmonica(){
+    HOLES.forEach(function(h){
+      var cell = document.createElement('div');
+      cell.className = 'hole';
+      cell.setAttribute('data-hole', String(h.n));
+
+      var blow = document.createElement('button');
+      blow.type = 'button';
+      blow.className = 'zone blow';
+      blow.setAttribute('aria-label','第' + h.n + '孔吹气 唱名' + h.blow.j);
+      fillZone(blow, h.blow, '吹');
+      blow.addEventListener('pointerdown', function(){ manualPick(h.n, 'blow'); });
+
+      var num = document.createElement('div');
+      num.className = 'hole-num';
+      num.textContent = String(h.n);
+
+      var draw = document.createElement('button');
+      draw.type = 'button';
+      draw.className = 'zone draw';
+      draw.setAttribute('aria-label','第' + h.n + '孔吸气 唱名' + h.draw.j);
+      fillZone(draw, h.draw, '吸');
+      if (h.n === 2){
+        var bm = document.createElement('span');
+        bm.className = 'bend-mark';
+        bm.textContent = '压';
+        draw.appendChild(bm);
+      }
+      draw.addEventListener('pointerdown', function(){ manualPick(h.n, 'draw'); });
+
+      cell.appendChild(blow);
+      cell.appendChild(num);
+      cell.appendChild(draw);
+      harmonicaEl.appendChild(cell);
+
+      state.holeZones[h.n] = {blow:blow, draw:draw};
+    });
+  }
+
+  function fillZone(zoneEl, note, label){
+    var jWrap = document.createElement('span');
+    jWrap.className = 'z-j';
+    if (note.dot > 0){
+      var dots = document.createElement('span');
+      dots.className = 'dot-row';
+      for (var i=0;i<note.dot;i++){
+        var d = document.createElement('span');
+        d.className = 'd';
+        dots.appendChild(d);
+      }
+      jWrap.appendChild(dots);
+    }
+    var num = document.createElement('span');
+    if (note.sharp){
+      var sh = document.createElement('span');
+      sh.className = 'sharp';
+      sh.textContent = '#';
+      num.appendChild(sh);
+    }
+    var numText = document.createElement('span');
+    numText.textContent = note.j;
+    num.appendChild(numText);
+    jWrap.appendChild(num);
+
+    var lab = document.createElement('span');
+    lab.className = 'z-label';
+    lab.textContent = label;
+
+    zoneEl.appendChild(jWrap);
+    zoneEl.appendChild(lab);
+  }
+
+  /* ========== 渲染：曲目标签与简谱 ========== */
+  function buildSongTabs(){
+    SONGS.forEach(function(s, idx){
+      var tab = document.createElement('button');
+      tab.type = 'button';
+      tab.className = 'song-tab' + (idx === settings.songIndex ? ' active' : '');
+      tab.textContent = s.name;
+      tab.addEventListener('click', function(){
+        if (state.playing) stopPractice(false);
+        settings.songIndex = idx;
+        saveSettings();
+        refreshTabs();
+        buildJianpu();
+        resetPractice();
+      });
+      tabsEl.appendChild(tab);
+    });
+  }
+  function refreshTabs(){
+    var tabs = tabsEl.querySelectorAll('.song-tab');
+    tabs.forEach(function(t, idx){
+      if (idx === settings.songIndex) t.classList.add('active');
+      else t.classList.remove('active');
+    });
+  }
+
+  function buildJianpu(){
+    stripEl.replaceChildren();
+    state.chips = [];
+    state.stepOfNote = [];
+    var song = SONGS[settings.songIndex];
+    var stepCursor = 0;
+    var beatCursor = 0;
+    song.notes.forEach(function(note, idx){
+      // 每四拍插入小节线
+      if (beatCursor > 0 && beatCursor % 4 === 0){
+        var bar = document.createElement('div');
+        bar.className = 'bar-line';
+        stripEl.appendChild(bar);
+      }
+      state.stepOfNote.push(stepCursor);
+
+      var info = jianpuInfo(note.m);
+      var pos = NOTE_MAP[note.m];
+      var chip = document.createElement('div');
+      chip.className = 'jp-chip';
+      if (note.d < 1) chip.classList.add('eighth');
+      if (note.d > 1) chip.classList.add('dash-item');
+
+      var jEl = document.createElement('div');
+      jEl.className = 'jp-j';
+      if (info.dot > 0){
+        var dr = document.createElement('span');
+        dr.className = 'dot-row';
+        for (var i=0;i<info.dot;i++){
+          var dd = document.createElement('span');
+          dd.className = 'd';
+          dr.appendChild(dd);
+        }
+        jEl.appendChild(dr);
+      }
+      var line = document.createElement('span');
+      if (info.sharp){
+        var sharp = document.createElement('span');
+        sharp.className = 'sharp';
+        sharp.textContent = '#';
+        line.appendChild(sharp);
+      }
+      var jt = document.createElement('span');
+      jt.textContent = info.j;
+      line.appendChild(jt);
+      jEl.appendChild(line);
+
+      if (note.d > 1){
+        var dashes = document.createElement('div');
+        dashes.className = 'jp-dashes';
+        var dashCount = Math.min(note.d - 1, 3);
+        dashes.textContent = new Array(dashCount + 1).join('－');
+        jEl.appendChild(dashes);
+      }
+
+      var holeEl = document.createElement('div');
+      holeEl.className = 'jp-hole';
+      holeEl.textContent = pos ? ('第' + pos.hole + '孔') : '';
+
+      var actEl = document.createElement('div');
+      actEl.className = 'jp-act ' + (pos && pos.act === 'blow' ? 'blow' : 'draw');
+      actEl.textContent = (pos && pos.act === 'blow') ? '吹气' : '吸气';
+
+      chip.appendChild(jEl);
+      chip.appendChild(holeEl);
+      chip.appendChild(actEl);
+
+      if (pos && pos.bend){
+        var bendEl = document.createElement('div');
+        bendEl.className = 'jp-bend';
+        bendEl.textContent = '压音';
+        chip.appendChild(bendEl);
+      }
+
+      stripEl.appendChild(chip);
+      state.chips.push(chip);
+
+      var steps = Math.round(note.d / 0.5);
+      stepCursor += steps;
+      beatCursor += note.d;
+    });
+    state.totalSteps = stepCursor;
+    state.step = 0;
+  }
+
+  /* ========== 渲染：节拍点与拍号 ========== */
+  function buildBeatDots(){
+    beatDotsEl.replaceChildren();
+    for (var i=0;i<settings.sig;i++){
+      var dot = document.createElement('span');
+      dot.className = 'beat-dot' + (i === 0 ? ' accent' : '');
+      beatDotsEl.appendChild(dot);
+    }
+  }
+  function refreshSigButtons(){
+    var btns = document.querySelectorAll('.sig-btn');
+    btns.forEach(function(b){
+      if (Number(b.getAttribute('data-sig')) === settings.sig) b.classList.add('active');
+      else b.classList.remove('active');
+    });
+  }
+  function lightBeat(beatInBar){
+    var dots = beatDotsEl.querySelectorAll('.beat-dot');
+    dots.forEach(function(d, idx){
+      if (idx === beatInBar) d.classList.add('hit');
+      else d.classList.remove('hit');
+    });
+  }
+  function clearBeatDots(){
+    var dots = beatDotsEl.querySelectorAll('.beat-dot');
+    dots.forEach(function(d){ d.classList.remove('hit'); });
+  }
+
+  /* ========== 渲染：高亮当前位置 ========== */
+  function clearHoleHighlight(){
+    Object.keys(state.holeZones).forEach(function(k){
+      var z = state.holeZones[k];
+      z.blow.classList.remove('active-blow','bend-active');
+      z.draw.classList.remove('active-draw','bend-active');
+    });
+  }
+  function highlightHole(hole, act, bend){
+    clearHoleHighlight();
+    var zone = state.holeZones[hole];
+    if (!zone) return;
+    var target = act === 'blow' ? zone.blow : zone.draw;
+    target.classList.add(act === 'blow' ? 'active-blow' : 'active-draw');
+    if (bend) target.classList.add('bend-active');
+  }
+  function setBanner(hole, act, bend, jInfo){
+    var isBlow = act === 'blow';
+    actionDot.className = 'action-dot ' + (isBlow ? 'blow' : 'draw');
+    actionDot.textContent = isBlow ? '吹' : '吸';
+    var label = '第 ' + hole + ' 孔 · ' + (isBlow ? '吹气' : '吸气') + ' · 唱名 ' +
+      (jInfo.sharp ? '#' : '') + jInfo.j;
+    actionMain.textContent = label;
+    if (bend){
+      var tag = document.createElement('span');
+      tag.className = 'action-tag';
+      tag.textContent = '压音技巧';
+      actionMain.appendChild(tag);
+    }
+    actionSub.textContent = isBlow ? '嘴对准该孔上排，均匀吹气' : '嘴对准该孔下排，均匀吸气';
+    actionDot.classList.remove('pulse');
+    void actionDot.offsetWidth;
+    actionDot.classList.add('pulse');
+  }
+  function resetBanner(){
+    actionDot.className = 'action-dot';
+    actionDot.textContent = '·';
+    actionMain.textContent = '选择曲目开始练习';
+    actionSub.textContent = '也可以直接点按琴格上方吹气位或下方吸气位';
+  }
+
+  function renderStep(step){
+    state.step = step;
+    var song = SONGS[settings.songIndex];
+    // 找到当前半拍对应的音
+    var noteIdx = 0;
+    for (var i=0;i<state.stepOfNote.length;i++){
+      if (state.stepOfNote[i] <= step) noteIdx = i;
+      else break;
+    }
+    var note = song.notes[noteIdx];
+    var pos = NOTE_MAP[note.m];
+    var info = jianpuInfo(note.m);
+
+    state.chips.forEach(function(c, idx){
+      c.classList.remove('active');
+      if (idx < noteIdx) c.classList.add('done');
+      else c.classList.remove('done');
+    });
+    var activeChip = state.chips[noteIdx];
+    if (activeChip){
+      activeChip.classList.add('active');
+      activeChip.scrollIntoView({block:'nearest', inline:'center', behavior:'smooth'});
+    }
+    if (pos){
+      highlightHole(pos.hole, pos.act, !!pos.bend);
+      setBanner(pos.hole, pos.act, !!pos.bend, info);
+    }
+  }
+
+  function clearAllHighlight(){
+    clearHoleHighlight();
+    state.chips.forEach(function(c){ c.classList.remove('active','done'); });
+    clearBeatDots();
+  }
+
+  /* ========== 手动点按模式 ========== */
+  function manualPick(hole, act){
+    if (state.playing) return;
+    ensureAudio();
+    state.selectedHole = hole;
+    var h = HOLES[hole - 1];
+    var note = act === 'blow' ? h.blow : h.draw;
+    highlightHole(hole, act, false);
+    setBanner(hole, act, false, {j:note.j, sharp:!!note.sharp});
+  }
+
+  /* ========== 音频：节拍器 ========== */
+  var audioCtx = null;
+  function ensureAudio(){
+    if (!audioCtx){
+      var Ctx = window.AudioContext || window.webkitAudioContext;
+      if (Ctx) audioCtx = new Ctx();
+    }
+    if (audioCtx && audioCtx.state === 'suspended'){
+      audioCtx.resume();
+    }
+  }
+  function queueClick(when, accent){
+    if (!audioCtx) return;
+    var osc = audioCtx.createOscillator();
+    var gain = audioCtx.createGain();
+    osc.type = 'square';
+    osc.frequency.value = accent ? 1560 : 1040;
+    var vol = accent ? 0.32 : 0.2;
+    gain.gain.setValueAtTime(vol, when);
+    gain.gain.exponentialRampToValueAtTime(0.001, when + 0.05);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(when);
+    osc.stop(when + 0.06);
+  }
+
+  /* ========== 练习调度（半拍网格，视觉与音频双时钟） ========== */
+  var GRID = 0.5;
+  var schedTimer = null;
+  var rafId = null;
+  var perfOrigin = 0;    // 第 0 半拍对应的视觉时间（毫秒）
+  var audioOrigin = 0;   // 第 0 半拍对应的音频时间（秒）
+  var nextPerfTime = 0;
+  var nextAudioTime = 0;
+  var currentStep = 0;
+  var visualQueue = [];
+  var endAt = -1;
+
+  function stepDurSec(){
+    return (60 / settings.bpm) * GRID;
+  }
+
+  function scheduleLoop(){
+    if (!state.playing) return;
+    var dur = stepDurSec();
+    var perfAhead = performance.now() + 140;
+    while (nextPerfTime < perfAhead){
+      if (currentStep >= state.totalSteps){
+        endAt = nextPerfTime;
+        state.playing = false;
+        btnStart.classList.remove('playing');
+        btnStart.textContent = '开始练习';
+        break;
+      }
+      scheduleStep(currentStep, nextPerfTime, nextAudioTime);
+      nextPerfTime += dur * 1000;
+      nextAudioTime += dur;
+      currentStep++;
+    }
+    if (state.playing){
+      schedTimer = setTimeout(scheduleLoop, 25);
+    }
+  }
+
+  function scheduleStep(step, perfWhen, audioWhen){
+    if (step % 2 === 0 && settings.metroOn && audioCtx){
+      var beat = step / 2;
+      var accent = (beat % settings.sig) === 0;
+      queueClick(audioWhen, accent);
+    }
+    visualQueue.push({step:step, time:perfWhen});
+  }
+
+  function visualLoop(){
+    var now = performance.now();
+    while (visualQueue.length && visualQueue[0].time <= now){
+      var ev = visualQueue.shift();
+      renderStep(ev.step);
+      if (ev.step % 2 === 0){
+        var beatInBar = (ev.step / 2) % settings.sig;
+        lightBeat(beatInBar);
+      }
+    }
+    if (endAt > 0 && now >= endAt){
+      endAt = -1;
+      finishPractice();
+      return;
+    }
+    if (state.playing || visualQueue.length || endAt > 0){
+      rafId = requestAnimationFrame(visualLoop);
+    }
+  }
+
+  function startPractice(){
+    ensureAudio();
+    if (state.step >= state.totalSteps) state.step = 0;
+    state.playing = true;
+    visualQueue = [];
+    endAt = -1;
+    currentStep = state.step;
+    var dur = stepDurSec();
+    perfOrigin = performance.now() + 100 - currentStep * dur * 1000;
+    audioOrigin = (audioCtx ? audioCtx.currentTime + 0.1 : 0) - currentStep * dur;
+    nextPerfTime = perfOrigin + currentStep * dur * 1000;
+    nextAudioTime = audioOrigin + currentStep * dur;
+    btnStart.classList.add('playing');
+    btnStart.textContent = '暂停';
+    schedTimer = setTimeout(scheduleLoop, 25);
+    rafId = requestAnimationFrame(visualLoop);
+  }
+
+  function pausePractice(){
+    state.playing = false;
+    if (schedTimer){ clearTimeout(schedTimer); schedTimer = null; }
+    if (rafId){ cancelAnimationFrame(rafId); rafId = null; }
+    visualQueue = [];
+    endAt = -1;
+    btnStart.classList.remove('playing');
+    btnStart.textContent = '继续练习';
+  }
+
+  function stopPractice(){
+    pausePractice();
+    btnStart.textContent = '开始练习';
+  }
+
+  function resetPractice(){
+    stopPractice();
+    state.step = 0;
+    clearAllHighlight();
+    resetBanner();
+    if (stripEl.firstChild) stripEl.scrollTo({left:0});
+  }
+
+  function finishPractice(){
+    state.playing = false;
+    if (schedTimer){ clearTimeout(schedTimer); schedTimer = null; }
+    rafId = null;
+    visualQueue = [];
+    clearBeatDots();
+    btnStart.classList.remove('playing');
+    btnStart.textContent = '开始练习';
+    state.step = state.totalSteps;
+    showScreen('screen-done');
+  }
+
+  /* ========== 控件绑定 ========== */
+  btnStart.addEventListener('click', function(){
+    ensureAudio();
+    if (state.playing) pausePractice();
+    else startPractice();
+  });
+  $('btn-reset').addEventListener('click', resetPractice);
+
+  function setBpm(v){
+    settings.bpm = v;
+    bpmSlider.value = String(v);
+    bpmRead.textContent = v + ' 拍/分';
+    var fill = ((v - 40) / (200 - 40)) * 100;
+    bpmSlider.style.setProperty('--fill', fill + '%');
+    saveSettings();
+  }
+  bpmSlider.addEventListener('input', function(){
+    setBpm(Number(bpmSlider.value));
+  });
+  $('bpm-down').addEventListener('click', function(){
+    setBpm(Math.max(40, settings.bpm - 2));
+  });
+  $('bpm-up').addEventListener('click', function(){
+    setBpm(Math.min(200, settings.bpm + 2));
+  });
+
+  metroSwitch.addEventListener('click', function(){
+    settings.metroOn = !settings.metroOn;
+    metroSwitch.classList.toggle('on', settings.metroOn);
+    metroSwitch.setAttribute('aria-pressed', String(settings.metroOn));
+    saveSettings();
+    showToast(settings.metroOn ? '节拍声音已开启' : '节拍声音已关闭');
+  });
+
+  document.querySelectorAll('.sig-btn').forEach(function(b){
+    b.addEventListener('click', function(){
+      settings.sig = Number(b.getAttribute('data-sig'));
+      refreshSigButtons();
+      buildBeatDots();
+      saveSettings();
+    });
+  });
+
+  $('btn-help').addEventListener('click', function(){
+    if (state.playing) pausePractice();
+    showScreen('screen-help');
+  });
+
+  document.querySelector('#screen-help [data-action="close-help"]').addEventListener('click', hideAllScreens);
+  document.querySelector('#screen-done [data-action="done-back"]').addEventListener('click', function(){
+    hideAllScreens();
+    resetPractice();
+  });
+  document.querySelector('#screen-done [data-action="done-retry"]').addEventListener('click', function(){
+    hideAllScreens();
+    resetPractice();
+    startPractice();
+  });
+
+  // 点击遮罩空白处关闭弹层
+  document.querySelectorAll('.screen').forEach(function(s){
+    s.addEventListener('click', function(e){
+      if (e.target === s) hideAllScreens();
+    });
+  });
+
+  /* ========== 键盘快捷键（电脑端） ========== */
+  window.addEventListener('keydown', function(e){
+    var key = e.key;
+    if (key === ' ' || key === 'Spacebar'){
+      e.preventDefault();
+      ensureAudio();
+      if (state.playing) pausePractice();
+      else startPractice();
+      return;
+    }
+    if (key === 'r' || key === 'R'){
+      resetPractice();
+      return;
+    }
+    if (key >= '0' && key <= '9'){
+      var hole = key === '0' ? 10 : Number(key);
+      if (hole >= 1 && hole <= 10){
+        state.selectedHole = hole;
+        if (!state.playing) showToast('已选第 ' + hole + ' 孔，按 Z 吹气或 X 吸气');
+      }
+      return;
+    }
+    if ((key === 'z' || key === 'Z') && !state.playing){
+      manualPick(state.selectedHole, 'blow');
+    }else if ((key === 'x' || key === 'X') && !state.playing){
+      manualPick(state.selectedHole, 'draw');
+    }
+  });
+
+  /* ========== 启动 ========== */
+  function initApp(){
+    buildHarmonica();
+    buildSongTabs();
+    buildJianpu();
+    buildBeatDots();
+    refreshSigButtons();
+    setBpm(settings.bpm);
+    if (!settings.metroOn){
+      metroSwitch.classList.remove('on');
+      metroSwitch.setAttribute('aria-pressed','false');
+    }
+  }
+
+  window.addEventListener('load', function(){
+    try{
+      initApp();
+    }catch(error){
+      var fallback = document.createElement('div');
+      fallback.style.cssText = 'position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#0e1b27;color:#eef5fb;font-size:17px;padding:26px;text-align:center;z-index:9999;';
+      fallback.textContent = '页面加载遇到问题，请关闭后重新打开试试。';
+      document.body.appendChild(fallback);
+    }
+  });
+})();
+</script>
+</body>
+</html>
